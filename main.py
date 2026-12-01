@@ -2,6 +2,7 @@ import json,os,sys
 from urllib.request import Request,urlopen
 E=os.environ.get('MAKEFUN_ENV_URL')or sys.exit('no env')
 F='abcdefgh'
+M={'b':1,'B':2,'w':3,'W':4}
 def post(p,b):
  r=Request(E+p,data=json.dumps(b).encode(),headers={'content-type':'application/json'})
  try:
@@ -33,17 +34,15 @@ def jp(b,i,s,ds,pa,out):
    b[m]=c;b[i]=p;b[l]=0
  if not a and len(pa)>1:out.append(tuple(pa))
 def gen(b,s):
- c=[]
- for i,p in enumerate(b):
-  if p and(p-1)//2==s:jp(b,i,s,(0,1,2,3)if p%2==0 else((0,1)if s==0 else(2,3)),[i],c)
- if c:return c
- q=[]
+ c=[];q=[]
  for i,p in enumerate(b):
   if p and(p-1)//2==s:
-   for d in((0,1,2,3)if p%2==0 else((0,1)if s==0 else(2,3))):
+   ds=(0,1,2,3)if p%2==0 else((0,1)if s==0 else(2,3))
+   jp(b,i,s,ds,[i],c)
+   for d in ds:
     l=N[i][d][0]
     if l>=0 and not b[l]:q.append((i,l))
- return q
+ return c or q
 def do(b,m,s):
  p=b[m[0]];b[m[0]]=0;c=[]
  for a,z in zip(m,m[1:]):
@@ -69,8 +68,9 @@ def ev(b,s):
  return v if s==0 else -v
 TT={}
 KL=[[0,0]for _ in range(16)]
+H=[[0]*32 for _ in range(32)]
 NC=[0]
-CAP=30000
+CAP=45000
 class A(Exception):pass
 def qs(b,s,a,be):
  NC[0]+=1
@@ -101,14 +101,14 @@ def sr(b,s,d,a,be,p):
    a=max(a,e[1])
   elif e[1]<=a:return e[1]
   else:be=min(be,e[1])
- ms.sort(key=lambda m:(0 if e and m==e[3] else 1 if m in KL[p] else 2,-len(m)))
+ ms.sort(key=lambda m:(0 if e and m==e[3] else 1 if m in KL[p] else 2,-len(m),-H[m[0]][m[1]]))
  bt=None
  for m in ms:
   c,w=do(b,m,s)
   v=-sr(b,1-s,d-1,-be,-a,p+1)
   un(b,m,c,w)
   if v>=be:
-   if len(m)==2 and abs(m[1]//4-m[0]//4)==1:KL[p][1]=KL[p][0];KL[p][0]=m
+   if len(m)==2 and abs(m[1]//4-m[0]//4)==1:KL[p][1]=KL[p][0];KL[p][0]=m;H[m[0]][m[1]]+=d*d
    TT[k]=(d,v,1,m);return be
   if v>a:a=v;bt=m
  TT[k]=(d,a,2 if a<=o else 0,bt or(e[3] if e else 0))
@@ -134,8 +134,7 @@ while True:
  if g.get('status')=='done':break
  while g.get('status')=='your_move':
   b=bytearray(32)
-  for i,ch in enumerate(g['position'].split()[0]):
-   b[i]=1 if ch=='b' else 2 if ch=='B' else 3 if ch=='w' else 4 if ch=='W' else 0
+  for i,ch in enumerate(g['position'].split()[0]):b[i]=M.get(ch,0)
   s=0 if g['colour']=='black' else 1
   ms=[tuple(sq(x[i:i+2])for i in range(0,len(x),2))for x in g['legal_moves']]
   try:mv=choose(b,s,ms)
