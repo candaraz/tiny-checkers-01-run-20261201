@@ -1,0 +1,132 @@
+import json,os,sys
+from urllib.request import Request,urlopen
+E=os.environ.get('MAKEFUN_ENV_URL')or sys.exit('no env')
+F='abcdefgh'
+def post(p,b):
+ r=Request(E+p,data=json.dumps(b).encode(),headers={'content-type':'application/json'})
+ try:
+  with urlopen(r)as x:return json.load(x)
+ except Exception as e:sys.exit(str(e))
+def sq(n):return(int(n[1])-1)*4+((ord(n[0])-97)>>1)
+def nm(i):
+ r=i//4;return F[(i%4)*2+r%2]+str(r+1)
+N=[]
+for i in range(32):
+ r=i//4;f=(i%4)*2+r%2;t=[]
+ for dr,df in((1,1),(1,-1),(-1,1),(-1,-1)):
+  a=r+dr;u=f+df
+  s=a*4+(u>>1)if 0<=a<8 and 0<=u<8 and not(a+u)%2 else -1
+  a=r+2*dr;u=f+2*df
+  j=a*4+(u>>1)if 0<=a<8 and 0<=u<8 and not(a+u)%2 else -1
+  t.append((s,j))
+ N.append(tuple(t))
+PM=tuple((i//4)*5+min((i%4)*2+(i//4)%2,7-((i%4)*2+(i//4)%2))+(4 if i//4==0 else 0)for i in range(32))
+PK=tuple(2*(min((i%4)*2+(i//4)%2,7-((i%4)*2+(i//4)%2))+min(i//4,7-i//4))for i in range(32))
+def jp(b,i,s,ds,pa,out):
+ a=0
+ for d in ds:
+  m,l=N[i][d]
+  if m>=0 and b[m] and(b[m]-1)//2!=s and l>=0 and not b[l]:
+   a=1;c=b[m];p=b[i];b[m]=0;b[i]=0;b[l]=p
+   if p%2 and(s==0 and l>27 or s==1 and l<4):out.append(tuple(pa+[l]))
+   else:jp(b,l,s,ds,pa+[l],out)
+   b[m]=c;b[i]=p;b[l]=0
+ if not a and len(pa)>1:out.append(tuple(pa))
+def gen(b,s):
+ c=[]
+ for i,p in enumerate(b):
+  if p and(p-1)//2==s:jp(b,i,s,(0,1,2,3)if p%2==0 else((0,1)if s==0 else(2,3)),[i],c)
+ if c:return c
+ q=[]
+ for i,p in enumerate(b):
+  if p and(p-1)//2==s:
+   for d in((0,1,2,3)if p%2==0 else((0,1)if s==0 else(2,3))):
+    l=N[i][d][0]
+    if l>=0 and not b[l]:q.append((i,l))
+ return q
+def do(b,m,s):
+ p=b[m[0]];b[m[0]]=0;c=[]
+ for a,z in zip(m,m[1:]):
+  if abs(z//4-a//4)==2:
+   for d in range(4):
+    if N[a][d][1]==z:x=N[a][d][0];break
+   if b[x]:c.append((x,b[x]));b[x]=0
+ b[m[-1]]=p;w=0
+ if p%2 and(s==0 and m[-1]>27 or s==1 and m[-1]<4):b[m[-1]]=p+1;w=1
+ return c,w
+def un(b,m,c,w):
+ p=b[m[-1]]
+ if w:p-=1
+ b[m[-1]]=0;b[m[0]]=p
+ for x,v in c:b[x]=v
+def ev(b,s):
+ v=0
+ for i,p in enumerate(b):
+  if p==1:v+=100+PM[i]
+  elif p==2:v+=300+PK[i]
+  elif p==3:v-=100+PM[31-i]
+  elif p==4:v-=300+PK[31-i]
+ return v if s==0 else -v
+TT={}
+NC=[0]
+CAP=30000
+class A(Exception):pass
+def qs(b,s,a,be):
+ NC[0]+=1
+ if NC[0]>CAP:raise A
+ v=ev(b,s)
+ if v>=be:return be
+ if v>a:a=v
+ ms=gen(b,s)
+ if ms and abs(ms[0][1]//4-ms[0][0]//4)==2:
+  for m in ms:
+   c,w=do(b,m,s)
+   v=-qs(b,1-s,-be,-a)
+   un(b,m,c,w)
+   if v>=be:return be
+   if v>a:a=v
+ return a
+def sr(b,s,d,a,be):
+ NC[0]+=1
+ if NC[0]>CAP:raise A
+ if d<=0:return qs(b,s,a,be)
+ ms=gen(b,s)
+ if not ms:return-10000-d
+ k=(bytes(b),s);t=TT.get(k)
+ ms.sort(key=lambda m:(0 if m==t else 1,-len(m)))
+ for m in ms:
+  c,w=do(b,m,s)
+  v=-sr(b,1-s,d-1,-be,-a)
+  un(b,m,c,w)
+  if v>=be:
+   TT[k]=m;return be
+  if v>a:a=v;TT[k]=m
+ return a
+def choose(b,s,ms):
+ if len(ms)==1:return ms[0]
+ NC[0]=0;best=ms[0];ob=bytes(b)
+ ms=sorted(ms,key=lambda m:-len(m))
+ for d in range(1,13):
+  try:
+   a=-10**9;bt=best
+   ms.sort(key=lambda m:0 if m==best else 1)
+   for m in ms:
+    c,w=do(b,m,s)
+    v=-sr(b,1-s,d-1,-10**9,-a)
+    un(b,m,c,w)
+    if v>a:a=v;bt=m
+   best=bt
+  except A:b[:]=ob;break
+ return best
+while True:
+ g=post('/game',{})
+ if g.get('status')=='done':break
+ while g.get('status')=='your_move':
+  b=bytearray(32)
+  for i,ch in enumerate(g['position'].split()[0]):
+   b[i]=1 if ch=='b' else 2 if ch=='B' else 3 if ch=='w' else 4 if ch=='W' else 0
+  s=0 if g['colour']=='black' else 1
+  ms=[tuple(sq(x[i:i+2])for i in range(0,len(x),2))for x in g['legal_moves']]
+  try:mv=choose(b,s,ms)
+  except Exception:mv=max(ms,key=len)
+  g=post('/move',{'game':g['game'],'move':''.join(nm(i)for i in mv)})
