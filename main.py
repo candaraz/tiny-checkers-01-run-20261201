@@ -21,7 +21,7 @@ for i in range(32):
   t.append((s,j))
  N.append(tuple(t))
 PM=tuple((i//4)*5+min((i%4)*2+(i//4)%2,7-((i%4)*2+(i//4)%2))+(4 if i//4==0 else 0)for i in range(32))
-PK=tuple(2*(min((i%4)*2+(i//4)%2,7-((i%4)*2+(i//4)%2))+min(i//4,7-i//4))for i in range(32))
+PK=tuple(3*(min((i%4)*2+(i//4)%2,7-((i%4)*2+(i//4)%2))+min(i//4,7-i//4))for i in range(32))
 def jp(b,i,s,ds,pa,out):
  a=0
  for d in ds:
@@ -68,6 +68,7 @@ def ev(b,s):
   elif p==4:v-=300+PK[31-i]
  return v if s==0 else -v
 TT={}
+KL=[[0,0]for _ in range(16)]
 NC=[0]
 CAP=30000
 class A(Exception):pass
@@ -86,21 +87,31 @@ def qs(b,s,a,be):
    if v>=be:return be
    if v>a:a=v
  return a
-def sr(b,s,d,a,be):
+def sr(b,s,d,a,be,p):
  NC[0]+=1
  if NC[0]>CAP:raise A
  if d<=0:return qs(b,s,a,be)
  ms=gen(b,s)
  if not ms:return-10000-d
- k=(bytes(b),s);t=TT.get(k)
- ms.sort(key=lambda m:(0 if m==t else 1,-len(m)))
+ k=(bytes(b),s);e=TT.get(k);o=a
+ if e and e[0]>=d:
+  if e[2]==0:return e[1]
+  if e[2]==1:
+   if e[1]>=be:return e[1]
+   a=max(a,e[1])
+  elif e[1]<=a:return e[1]
+  else:be=min(be,e[1])
+ ms.sort(key=lambda m:(0 if e and m==e[3] else 1 if m in KL[p] else 2,-len(m)))
+ bt=None
  for m in ms:
   c,w=do(b,m,s)
-  v=-sr(b,1-s,d-1,-be,-a)
+  v=-sr(b,1-s,d-1,-be,-a,p+1)
   un(b,m,c,w)
   if v>=be:
-   TT[k]=m;return be
-  if v>a:a=v;TT[k]=m
+   if len(m)==2 and abs(m[1]//4-m[0]//4)==1:KL[p][1]=KL[p][0];KL[p][0]=m
+   TT[k]=(d,v,1,m);return be
+  if v>a:a=v;bt=m
+ TT[k]=(d,a,2 if a<=o else 0,bt or(e[3] if e else 0))
  return a
 def choose(b,s,ms):
  if len(ms)==1:return ms[0]
@@ -112,7 +123,7 @@ def choose(b,s,ms):
    ms.sort(key=lambda m:0 if m==best else 1)
    for m in ms:
     c,w=do(b,m,s)
-    v=-sr(b,1-s,d-1,-10**9,-a)
+    v=-sr(b,1-s,d-1,-10**9,-a,1)
     un(b,m,c,w)
     if v>a:a=v;bt=m
    best=bt
