@@ -23,6 +23,8 @@ for i in range(32):
  N.append(tuple(t))
 PM=tuple((i//4)*5+min((i%4)*2+(i//4)%2,7-((i%4)*2+(i//4)%2))+(4 if i//4==0 else 0)for i in range(32))
 PK=tuple(3*(min((i%4)*2+(i//4)%2,7-((i%4)*2+(i//4)%2))+min(i//4,7-i//4))for i in range(32))
+V=[[0]*32 for _ in range(5)]
+for i in range(32):V[1][i]=100+PM[i];V[2][i]=300+PK[i];V[3][31-i]=-100-PM[i];V[4][31-i]=-300-PK[i]
 def jp(b,i,s,ds,pa,out):
  a=0
  for d in ds:
@@ -59,12 +61,10 @@ def un(b,m,c,w):
  b[m[-1]]=0;b[m[0]]=p
  for x,v in c:b[x]=v
 def ev(b,s):
- v=0
+ v=0;n=0
  for i,p in enumerate(b):
-  if p==1:v+=100+PM[i]
-  elif p==2:v+=300+PK[i]
-  elif p==3:v-=100+PM[31-i]
-  elif p==4:v-=300+PK[31-i]
+  if p:v+=V[p][i];n+=1
+ if n<13:v+=v*(13-n)//32
  return v if s==0 else -v
 TT={}
 KL=[[0,0]for _ in range(16)]
@@ -80,6 +80,7 @@ def qs(b,s,a,be):
  if v>a:a=v
  ms=gen(b,s)
  if ms and abs(ms[0][1]//4-ms[0][0]//4)==2:
+  ms.sort(key=lambda m:-len(m))
   for m in ms:
    c,w=do(b,m,s)
    v=-qs(b,1-s,-be,-a)
