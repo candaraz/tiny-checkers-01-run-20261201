@@ -116,7 +116,7 @@ def sr(b,s,d,a,be,p):
  return a
 def choose(b,s,ms):
  if len(ms)==1:return ms[0]
- global CAP;CAP=70000-2000*sum(p>0 for p in b)
+ global CAP;CAP=55000-1500*sum(p>0 for p in b)
  NC[0]=0;best=ms[0];ob=bytes(b)
  ms=sorted(ms,key=lambda m:-len(m))
  for d in range(1,13):
