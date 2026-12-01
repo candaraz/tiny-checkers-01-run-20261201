@@ -35,13 +35,13 @@ def jp(b,i,s,ds,pa,out):
    else:jp(b,l,s,ds,pa+[l],out)
    b[m]=c;b[i]=p;b[l]=0
  if not a and len(pa)>1:out.append(tuple(pa))
-def gen(b,s):
+def gen(b,s,x=0):
  c=[];q=[]
  for i,p in enumerate(b):
   if p and(p-1)//2==s:
    ds=(0,1,2,3)if p%2==0 else((0,1)if s==0 else(2,3))
    jp(b,i,s,ds,[i],c)
-   for d in ds:
+   for d in ds*(not x):
     l=N[i][d][0]
     if l>=0 and not b[l]:q.append((i,l))
  return c or q
@@ -78,7 +78,7 @@ def qs(b,s,a,be):
  v=ev(b,s)
  if v>=be:return be
  if v>a:a=v
- ms=gen(b,s)
+ ms=gen(b,s,1)
  if ms and abs(ms[0][1]//4-ms[0][0]//4)==2:
   ms.sort(key=lambda m:-len(m))
   for m in ms:
